@@ -10,7 +10,7 @@
 # =============================================================================
 
 # --- GBDK-2020 toolchain location ---
-GBDK       := /usr/local/local/lib/gbdk
+GBDK       ?= $(if $(wildcard /usr/local/local/lib/gbdk/bin/lcc),/usr/local/local/lib/gbdk,$(HOME)/.local/lib/gbdk)
 LCC        := $(GBDK)/bin/lcc
 
 # --- Project paths ---
