@@ -1,13 +1,23 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * sprites_gb.c
+ * DarkCurlyNights64 — Game Boy 16x24 Manga Character Sprites & VBlank Streamer
+ * src/gb/sprites_gb.c
  *
- * Auto-generated 16x24 manga-style character frames + 8x8 anime face overlays:
- *   - K-81 Cryo Suit & Leader Uniform (17 frames each: 4-phase knee walks,
- *     clear anime eyes with sclera overlay, blinking, tool swing, leaning dash)
- *   - Elara (16 frames: visibly curly chestnut hair, anime eyes + red mouth
- *     dot overlay, 4-phase knee-bending walks, headset gesture, crackling welder)
- * Dynamically streamed into OBJ VRAM during VBlank (only 96 bytes on frame change).
+ * FOR JUNIOR DEVELOPERS — WHY WE STREAM SPRITE FRAMES DYNAMICALLY:
+ * ----------------------------------------------------------------
+ * Game Boy OBJ VRAM only holds 256 8x8 tiles total, and our background tiles
+ * + HUD already occupy tiles 0..203! Storing all 50 animation frames (50 x 6
+ * = 300 tiles) in VRAM at once is impossible.
+ *
+ * Instead, this banked ROM module holds the full 2bpp sprite tables:
+ *   - `K81_CRYO_FRAMES`    : 17 frames x 6 tiles (96 bytes/frame)
+ *   - `K81_LEADER_FRAMES`  : 17 frames x 6 tiles (96 bytes/frame)
+ *   - `ELARA_SPR_FRAMES`   : 16 frames x 6 tiles (96 bytes/frame)
+ *   - `FACE_OVERLAY_TILES` : 8 overlay tiles (anime eye sclera, Elara's red
+ *                            mouth dot, and cascading curly side-hair tail)
+ *
+ * Whenever K-81 or Elara switches animation frames, `sprites_upload_player()`
+ * or `sprites_upload_elara()` copies ONLY those 6 tiles (96 bytes) into
+ * dedicated OBJ VRAM slots during VBlank — instant and zero-flicker!
  * ========================================================================== */
 #pragma bank 255
 
@@ -338,12 +348,16 @@ static const uint8_t FACE_OVERLAY_TILES[128u] = {
 static uint8_t s_loaded_player_key = 0xFFu;
 static uint8_t s_loaded_elara_key  = 0xFFu;
 
+/* Reset frame upload caches when entering Action Mode and upload the 8
+ * static 8x8 anime face & curly-hair overlay tiles once into OBJ VRAM. */
 void sprites_reset_cache(void) BANKED {
     s_loaded_player_key = 0xFFu;
     s_loaded_elara_key  = 0xFFu;
     set_sprite_data(SPR_FACE_BASE, 8u, FACE_OVERLAY_TILES);
 }
 
+/* Stream K-81's active 16x24 frame (6 tiles = 96 bytes) into OBJ VRAM only
+ * when either the frame index OR uniform state changes. */
 void sprites_upload_player(uint8_t frame_id, uint8_t has_uniform) BANKED {
     if (frame_id >= K81_FR_COUNT) frame_id = 0;
     uint8_t key = (uint8_t)((has_uniform ? 0x80u : 0x00u) | frame_id);
@@ -355,6 +369,7 @@ void sprites_upload_player(uint8_t frame_id, uint8_t has_uniform) BANKED {
     set_sprite_data(SPR_PLAYER_BASE, 6u, src);
 }
 
+/* Stream Elara's active 16x24 frame (6 tiles = 96 bytes) into OBJ VRAM when changed. */
 void sprites_upload_elara(uint8_t frame_id) BANKED {
     if (frame_id >= ELARA_FR_COUNT) frame_id = 0;
     if (frame_id == s_loaded_elara_key) return;

@@ -1,16 +1,26 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * action_gb.c
+ * DarkCurlyNights64 — Game Boy Real-Time Action Engine
+ * src/gb/action_gb.c
  *
- * Real-time Link's Awakening–style top-down action engine:
- *   - Smooth pixel movement + forgiving feet collision + Zelda corner-nudge
- *   - B: Pegasus Dash with afterimage ghost & hazard invulnerability
- *   - A: Context-sensitive Tool Swing / Interact with NPCs, props, doors
- *   - Pushable cargo crate physics (Maintenance Bay)
- *   - Timed Steam Vent & Electric Floor Arc hazards with telegraph & knockback
- *   - Hardware SCX/SCY smooth camera + WY Window HUD (room, hearts, objective)
- *   - Interactive 3x3 Rotating Pipe Circuit Relay Bypass puzzle (AI Core)
- *   - START Menu: Fast-Travel Station Map, Gear & Lore Datapads, Sound toggle
+ * FOR JUNIOR DEVELOPERS — KEY GAME BOY TECHNIQUES USED IN THIS FILE:
+ * ------------------------------------------------------------------
+ * 1. Hardware Smooth Scrolling + Window HUD:
+ *    Each room is 240x192 pixels (15x12 metatiles), larger than the 160x144
+ *    Game Boy screen. We pan the background smoothly using `SCX_REG`/`SCY_REG`
+ *    while locking the bottom 24 pixels (`WY_REG = 120`) to the Window layer
+ *    for a flicker-free HUD (Room Name, Hearts, Dash Ready, Live Objective).
+ *
+ * 2. Stacked OAM Sprites & Priority Order (`OAM_PLAYER_FACE` < `OAM_PLAYER`):
+ *    Game Boy sprites only have 3 visible colors + transparency per 8x8 tile.
+ *    To give K-81 and Elara crisp anime eye catchlights, Elara's red mouth
+ *    dot, and cascading curly side hair, we place small 8x8 overlay sprites
+ *    at LOWER OAM indices (0, 13, 14) than the 6-tile character body sprites
+ *    (1..6, 15..20) — on both CGB and equal-X DMG, lower OAM index draws ON TOP!
+ *
+ * 3. VBlank-Safe Updates:
+ *    All scroll register writes (`SCX_REG`/`SCY_REG`) and dynamic sprite tile
+ *    uploads (`sprites_upload_player`/`sprites_upload_elara`) happen right
+ *    after `wait_vbl_done()` to avoid tearing or VRAM-locked drops on hardware.
  * ========================================================================== */
 #pragma bank 255
 
@@ -72,6 +82,13 @@ static void hide_all_sprites(void) {
     }
 }
 
+/* Place a 16x24 character (2 tiles wide x 3 tiles tall = 6 OAM sprites) at
+ * world pixel coordinates `(wx, wy)`.
+ * NOTE on Game Boy OAM screen coordinates:
+ *   Hardware sprite X=8 is screen pixel 0, and Y=16 is screen pixel 0!
+ *   Subtracting 7 from `wy` anchors the character's boots neatly inside a
+ *   16x16 floor metatile while letting their head rise slightly above for
+ *   classic Link's Awakening 2.5D depth. */
 static void place_sprite_16x24(uint8_t oam_base, uint8_t tile_base, int16_t wx, int16_t wy,
                                uint8_t flip_x, uint8_t head_pal, uint8_t body_pal) {
     /* Anchor feet cleanly to the 16x16 tile footprint (head rises 7px above) */

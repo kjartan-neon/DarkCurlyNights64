@@ -181,7 +181,7 @@ def process_intro_asset(workspace_root: Path, temp_c64_dir: Path, bmp_dir: Path)
 
     output_root = bmp_dir / "INTRO.BMP"
     output_build = workspace_root / "build" / "INTRO.BMP"
-    output_header = workspace_root / "src" / "intro_bitmap.h"
+    output_header = workspace_root / "src" / "c64" / "assets" / "intro_bitmap.h"
     output_temp_c64 = temp_c64_dir / "intro_c64.png"
 
     print("Processing Intro image...")
@@ -224,7 +224,7 @@ def main() -> None:
         input_path = scene["input_path"]
         output_root = bmp_dir / f"SCENE{scene_id:02d}.BMP"
         output_build = workspace_root / f"build/SCENE{scene_id:02d}.BMP"
-        output_header = workspace_root / f"src/scene{scene_id:02d}_bitmap.h"
+        output_header = workspace_root / f"src/c64/assets/scene{scene_id:02d}_bitmap.h"
         output_temp_c64 = temp_c64_dir / f"scene{scene_id:02d}_c64.png"
         
         print(f"Processing Scene {scene_id}...")

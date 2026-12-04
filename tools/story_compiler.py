@@ -253,7 +253,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Compile story markdown into JSON and C header")
     parser.add_argument("--input", default="story.md")
     parser.add_argument("--json-out", default="story_compiled.json")
-    parser.add_argument("--header-out", default="src/generated_story.h")
+    parser.add_argument("--header-out", default="src/common/generated_story.h")
     args = parser.parse_args()
 
     input_path = Path(args.input)

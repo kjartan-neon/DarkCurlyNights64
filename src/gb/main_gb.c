@@ -1,12 +1,19 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * main_gb.c
+ * DarkCurlyNights64 — Game Boy Entry Point & Bank 0 Coordinator
+ * src/gb/main_gb.c
  *
- * HOME-segment coordinator & shared UI/VRAM helpers.
- * Alternates cleanly between:
- *   - 30-scene visual novel with authentic 2bpp scene bitmaps (story_gb.c)
- *   - 9-room Link's Awakening top-down action-adventure (action_gb.c + rooms_gb.c)
- *   - Interactive 3x3 Circuit Relay Bypass puzzle (action_gb.c)
+ * FOR JUNIOR DEVELOPERS — WHY THIS FILE LIVES IN ROM BANK 0 (HOME):
+ * -----------------------------------------------------------------
+ * On Game Boy, code in one switchable ROM bank cannot directly read data from
+ * another switchable ROM bank without switching banks via MBC5. Because
+ * `main_gb.c` has NO `#pragma bank 255`, it stays permanently resident in
+ * Bank 0 so it can safely:
+ *   1. Switch banks to copy any of the 30 scene bitmaps (`src/gb/assets/`)
+ *      into VRAM (`draw_scene_bitmap()`).
+ *   2. Provide shared text, font, dialog box, and VBlank helpers callable
+ *      from every banked module (`story_gb.c`, `action_gb.c`, `rooms_gb.c`).
+ *   3. Run the flat top-level loop alternating between Story Mode, Action
+ *      Mode, the 3x3 Circuit Bypass puzzle, Game Over, and Ending screens.
  * ========================================================================== */
 
 #include <gb/gb.h>

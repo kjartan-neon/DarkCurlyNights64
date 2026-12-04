@@ -1,9 +1,16 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * interact_gb.c
+ * DarkCurlyNights64 — Game Boy World Interactions, Quests, Datapads & Ending
+ * src/gb/interact_gb.c
  *
- * World prop/NPC interaction handlers, 6 Lore Datapads, AI Lockdown Game Over,
- * and Part 1 Mission Stats Summary screen. Auto-banked in its own ROM bank!
+ * FOR JUNIOR DEVELOPERS — HOW INTERACTIONS & PUZZLES WORK ON GAME BOY:
+ * --------------------------------------------------------------------
+ * Mirrors `src/c64/c64_interact.c` using the shared `TargetId` enum from
+ * `src/common/game_constants.h`. When K-81 presses A in front of a console,
+ * valve, locker, pylon, or Elara (or walks onto a Datapad/Medkit),
+ * `story_handle_interaction(target_id)` updates `g_state` bitmasks and either:
+ *   - Displays an inline modal dialog (`show_dialog_box`) or toast message, or
+ *   - Sets `g_state.pending_script` / `pending_circuit` / `pending_ending` so
+ *     `main_gb.c` switches video modes cleanly without deep cross-bank nesting!
  * ========================================================================== */
 #pragma bank 255
 

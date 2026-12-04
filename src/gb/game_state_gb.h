@@ -1,15 +1,31 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * game_state_gb.h
+ * DarkCurlyNights64 — Game Boy (CGB + DMG) Platform State & VRAM Layout
+ * src/gb/game_state_gb.h
  *
- * Shared state, enums, tile/sprite constants, and cross-bank interfaces for
- * the Link's Awakening–style action-adventure engine + 30-scene visual novel.
+ * FOR JUNIOR DEVELOPERS — HOW THE GAME BOY PORT IS ARCHITECED:
+ * ------------------------------------------------------------
+ * The Game Boy CPU (SM83) can only see 32 KB of cartridge ROM at a time:
+ *   - Bank 0 (16 KB, always mapped) : `main_gb.c` (coordinator, font, bank helpers)
+ *   - Switchable Bank 1..19 (16 KB) : Every other `*_gb.c` file uses
+ *     `#pragma bank 255` + `BANKED` functions so GBDK's `-autobank` packs our
+ *     code and 30 2bpp scene bitmaps across a 512 KB MBC5 cartridge!
+ *
+ * Dual-Mode Hardware Support (`-Wm-yc` flag in Makefile_gb):
+ *   - On Game Boy Color (`_cpu == CGB_TYPE`): Uses 8 BG + 8 OBJ 15-bit RGB
+ *     color palettes (`set_bkg_palette` / `set_sprite_palette`) and per-tile
+ *     VRAM Bank 1 attributes (`VBK_REG = 1`).
+ *   - On Original 1989 DMG Game Boy: Automatically skips CGB registers and
+ *     uses high-contrast 4-shade palettes (`BGP_REG`, `OBP0_REG`, `OBP1_REG`).
+ *
+ * Common room IDs, directions, SFX IDs, and TargetIds live in
+ * `src/common/game_constants.h` (shared with the Commodore 64 port!).
  * ========================================================================== */
 #ifndef GAME_STATE_GB_H
 #define GAME_STATE_GB_H
 
 #include <gb/gb.h>
 #include <stdint.h>
+#include "game_constants.h" /* Shared RoomId, Dir, SfxId, TargetId, RoomProp, RoomDoor */
 
 /* --------------------------------------------------------------------------
  * Screen / VRAM Layout Constants
@@ -39,56 +55,9 @@
 #define ACTION_VIEW_W    160
 #define ACTION_VIEW_H    120
 
-/* Room logical dimensions (matches dark-curly-web rooms.js 15x12 grid!) */
-#define ROOM_COLS        15
-#define ROOM_ROWS        12
-#define META_PX          16    /* 16x16 px per logical tile (2x2 HW tiles) */
-#define ROOM_PX_W        (ROOM_COLS * META_PX)  /* 240 px */
-#define ROOM_PX_H        (ROOM_ROWS * META_PX)  /* 192 px */
+/* Camera scroll limits for Game Boy 160x120 action viewport over 240x192 room */
 #define CAM_MAX_X        (ROOM_PX_W - ACTION_VIEW_W) /* 80 */
 #define CAM_MAX_Y        (ROOM_PX_H - ACTION_VIEW_H) /* 72 */
-
-/* --------------------------------------------------------------------------
- * Rooms (9 interconnected Aethelred oil-platform chambers)
- * -------------------------------------------------------------------------- */
-typedef enum {
-    ROOM_STASIS_BAY = 0,
-    ROOM_SUBMERGED_CORRIDOR = 1,
-    ROOM_ELEVATOR_SHAFT = 2,
-    ROOM_MAINTENANCE_BAY = 3,
-    ROOM_MAIN_CORRIDOR = 4,
-    ROOM_OBSERVATION_DECK = 5,
-    ROOM_AI_CORE = 6,
-    ROOM_SECTOR_7 = 7,
-    ROOM_HIDDEN_TUNNEL = 8,
-    ROOM_COUNT = 9
-} RoomId;
-
-/* --------------------------------------------------------------------------
- * Directions
- * -------------------------------------------------------------------------- */
-typedef enum {
-    DIR_DOWN = 0,
-    DIR_UP = 1,
-    DIR_LEFT = 2,
-    DIR_RIGHT = 3
-} Dir;
-
-/* --------------------------------------------------------------------------
- * Sound Effects
- * -------------------------------------------------------------------------- */
-typedef enum {
-    SFX_CURSOR = 0,
-    SFX_CONFIRM = 1,
-    SFX_BLIP = 2,
-    SFX_STEP = 3,
-    SFX_DOOR = 4,
-    SFX_ITEM = 5,
-    SFX_HURT = 6,
-    SFX_ALARM = 7,
-    SFX_DENY = 8,
-    SFX_DASH = 9
-} SfxId;
 
 /* --------------------------------------------------------------------------
  * Metatile IDs (each maps to a 2x2 HW BG tile block + CGB palette)
@@ -173,85 +142,8 @@ typedef enum {
     MT_COUNT
 } MetaTileId;
 
-/* --------------------------------------------------------------------------
- * Interaction Target IDs (unique across all 9 rooms)
- * -------------------------------------------------------------------------- */
-typedef enum {
-    TARGET_NONE = 0,
-    TARGET_POD_PLAYER,
-    TARGET_POD_L12,
-    TARGET_POD_DORMANT,
-    TARGET_CRT_STASIS,
-    TARGET_PLAQUE_STASIS,
-    TARGET_PAD_1,
-    TARGET_PAD_2,
-    TARGET_PAD_3,
-    TARGET_PAD_4,
-    TARGET_PAD_5,
-    TARGET_PAD_6,
-    TARGET_MEDKIT_SUB,
-    TARGET_VALVE_1,
-    TARGET_VALVE_2,
-    TARGET_VALVE_3,
-    TARGET_BYPASS_WHEEL,
-    TARGET_VIEWPORT,
-    TARGET_SHAFT_BREAKER,
-    TARGET_LOCKER_UNIFORM,
-    TARGET_LOCKER_COFFEE,
-    TARGET_CRATE_PUSH,
-    TARGET_AI_KEYPAD,
-    TARGET_SHUTTER_CONSOLE,
-    TARGET_PLAQUE_2028,
-    TARGET_RELAY_PANEL,
-    TARGET_CRT_AI,
-    TARGET_CRT_STABILIZER,
-    TARGET_FUSION_CORE,
-    TARGET_PYLON_1,
-    TARGET_PYLON_2,
-    TARGET_PYLON_3,
-    TARGET_ELARA,
-    TARGET_PROP_GENERIC,
-    TARGET_DOOR_0,
-    TARGET_DOOR_1,
-    TARGET_DOOR_2,
-    TARGET_DOOR_3
-} TargetId;
-
-/* --------------------------------------------------------------------------
- * Room Runtime Structures (built dynamically into WRAM for the active room)
- * -------------------------------------------------------------------------- */
-#define MAX_ROOM_PROPS   14
-#define MAX_ROOM_DOORS    4
-#define MAX_ROOM_HAZARDS  2
+/* Game Boy room interactables capacity (RoomProp & RoomDoor come from game_constants.h) */
 #define MAX_ROOM_INTERS   4
-
-typedef struct {
-    uint8_t target_id;
-    uint8_t meta_tile;
-    uint8_t tx;
-    uint8_t ty;
-    uint8_t w;
-    uint8_t h;
-    uint8_t flags; /* bit0=solid, bit1=pickup, bit2=pushable */
-} RoomProp;
-
-#define PROP_SOLID    0x01
-#define PROP_PICKUP   0x02
-#define PROP_PUSHABLE 0x04
-
-typedef struct {
-    uint8_t tx;
-    uint8_t ty;
-    uint8_t trigger_tx;
-    uint8_t trigger_ty;
-    uint8_t dir;
-    uint8_t target_room;
-    uint8_t spawn_tx;
-    uint8_t spawn_ty;
-    uint8_t spawn_dir;
-    uint8_t locked;
-    uint8_t lock_msg_id;
-} RoomDoor;
 
 typedef struct {
     uint8_t tx;

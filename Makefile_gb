@@ -1,12 +1,17 @@
 # =============================================================================
-# Makefile_gb — DarkCurlyNights64 Game Boy Port
-# Toolchain: GBDK-2020  (lcc)
-# Target:    Game Boy DMG (.gb ROM)
+# Makefile_gb — DarkCurlyNights64 Game Boy (CGB + DMG) Port
+# Toolchain: GBDK-2020 (lcc)
+# Target:    Game Boy / Game Boy Color dual-mode (.gb ROM)
+#
+# Directory structure:
+#   src/common/    — Platform-independent story & shared game constants
+#   src/gb/        — Game Boy hardware code (PPU, CGB/DMG palettes, APU)
+#   src/gb/assets/ — Auto-banked 2bpp intro & 30 scene bitmap C/H files
 #
 # Usage:
-#   make -f Makefile_gb          # build the ROM
-#   make -f Makefile_gb clean    # remove build artefacts
-#   make -f Makefile_gb assets   # regenerate 2bpp tile headers from PNGs
+#   make -f Makefile_gb          # build build/gb/DarkCurlyNights_gb.gb
+#   make -f Makefile_gb clean    # remove build artifacts
+#   make -f Makefile_gb assets   # regenerate 2bpp scene headers from PNGs
 # =============================================================================
 
 # --- GBDK-2020 toolchain location ---
@@ -14,24 +19,27 @@ GBDK       ?= $(if $(wildcard /usr/local/local/lib/gbdk/bin/lcc),/usr/local/loca
 LCC        := $(GBDK)/bin/lcc
 
 # --- Project paths ---
+SRC_COMMON := src/common
 SRC_GB     := src/gb
-SRC_SHARED := src
+SRC_ASSETS := src/gb/assets
 OUT_DIR    := build/gb
 
-# --- Source files ---
-SRCS       := $(wildcard $(SRC_GB)/*_gb.c)
+# --- Source files (core GB engine + banked 2bpp scene bitmap assets) ---
+SRCS       := $(wildcard $(SRC_GB)/*_gb.c) $(wildcard $(SRC_ASSETS)/*_gb.c)
 
 # --- Output ROM ---
 ROM        := $(OUT_DIR)/DarkCurlyNights_gb.gb
 
 # --- Compiler / linker flags ---
-# -Wf passes flags to the front end; -Wl passes flags to the linker.
-# -msm83:gb  — target Game Boy (SM83 / LR35902 CPU)
-# -I          — include paths for generated headers
+# -msm83:gb   : target Game Boy SM83 CPU
+# -Wl-yt0x1B  : MBC5 + RAM + Battery cartridge header
+# -Wm-yc      : CGB-compatible dual-mode ROM (runs on both CGB & original DMG!)
+# -autobank   : automatically pack #pragma bank 255 modules across ROM banks
 CFLAGS := \
 	-msm83:gb \
+	-I$(SRC_COMMON) \
 	-I$(SRC_GB) \
-	-I$(SRC_SHARED) \
+	-I$(SRC_ASSETS) \
 	-I$(GBDK)/include \
 	-Wl-yt0x1B \
 	-Wm-yc \
@@ -65,4 +73,4 @@ clean:
 
 assets:
 	.venv/bin/python tools/generate_gb_asset.py
-	@echo "✓ GB assets regenerated in $(SRC_GB)/"
+	@echo "✓ GB assets regenerated in $(SRC_ASSETS)/"

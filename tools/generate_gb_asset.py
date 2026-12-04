@@ -231,7 +231,7 @@ def process_intro(input_path: Path, output_header: Path, output_source: Path) ->
 def main() -> None:
     workspace_root = Path(__file__).resolve().parent.parent
     originals_dir  = workspace_root / "gfx" / "originals"
-    gb_src_dir     = workspace_root / "src" / "gb"
+    gb_src_dir     = workspace_root / "src" / "gb" / "assets"
 
     gb_src_dir.mkdir(parents=True, exist_ok=True)
 

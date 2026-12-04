@@ -1,10 +1,20 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * gfx_action_gb.c
+ * DarkCurlyNights64 — Game Boy 2bpp Tileset, Metatiles & CGB/DMG Palettes
+ * src/gb/gfx_action_gb.c
  *
- * Auto-generated 2bpp Link's Awakening oil-platform tiles, 16x16 metatiles,
- * animated 16x16 OAM sprites (K-81, Elara, hazards, beacon), circuit pipes,
- * and Game Boy Color palettes.
+ * FOR JUNIOR DEVELOPERS — HOW GAME BOY 2BPP TILES & METATILES WORK:
+ * -----------------------------------------------------------------
+ * Each Game Boy 8x8 tile takes 16 bytes (2 bytes per pixel row = 2 bits per
+ * pixel, giving color indices 0, 1, 2, or 3).
+ *   - `ACT_BG_TILES` (123 tiles): Floors, walls, doors, cryo pods, consoles,
+ *     valves, lockers, fusion core, pylons, and 3x3 circuit pipe pieces.
+ *   - `ACT_OBJ_TILES` (7 tiles): FX sprites (beacon arrow, spark, steam, arc).
+ *   - `METATILES[]`: Maps each `MetaTileId` to a 2x2 block of 8x8 BG tiles
+ *     (`tl`, `tr`, `bl`, `br`) plus a Game Boy Color palette index (`pal`, 0..7).
+ *
+ * When running on a Game Boy Color (`_cpu == CGB_TYPE`), `gfx_init_action_vram()`
+ * loads rich 15-bit RGB palettes into CGB palette RAM. On an original DMG
+ * Game Boy, the exact same 2bpp tiles render in crisp 4-shade monochrome!
  * ========================================================================== */
 #pragma bank 255
 

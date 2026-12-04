@@ -1,10 +1,19 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * rooms_gb.c
+ * DarkCurlyNights64 — Game Boy Room Builder, Collision & Objectives
+ * src/gb/rooms_gb.c
  *
- * All 9 Link's Awakening oil-platform chambers ported from dark-curly-web
- * (js/rooms.js), including interactive props, locked/unlocked doors,
- * timed hazards, conduits, Elara NPC placements, and objective beacons.
+ * FOR JUNIOR DEVELOPERS — HOW ROOMS ARE BUILT ON GAME BOY:
+ * --------------------------------------------------------
+ * Just like `src/c64/c64_rooms.c`, this module dynamically constructs ONLY
+ * the currently active room (`g_room`) into WRAM whenever K-81 enters a room
+ * or flips a puzzle state.
+ *   1. `make_base_grid()` lays down the 15x12 wall border & floor checkerboard.
+ *   2. `draw_conduit_path()` paints glowing floor wires connecting valves/pylons
+ *      to doors so players can visually trace what each switch powers!
+ *   3. `add_prop()` / `add_door()` populate interactive objects & exits based
+ *      on live progression flags in `g_state`.
+ *   4. `gfx_render_active_room()` (in `gfx_action_gb.c`) then stamps every
+ *      metatile into the 32x32 Game Boy BG tilemap + CGB palette attributes.
  * ========================================================================== */
 #pragma bank 255
 

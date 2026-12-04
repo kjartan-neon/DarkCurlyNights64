@@ -1,11 +1,19 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * story_gb.c
+ * DarkCurlyNights64 — Game Boy Story Mode Renderer & Narrative Bridge
+ * src/gb/story_gb.c
  *
- * All 30 story scenes (shared with C64 via ../generated_story.h), 6 lore
- * datapads, room prop/NPC interactions, AI lockdown game over, and Part 1
- * ending summary screen. Lives in its own auto-banked ROM bank so Bank 0
- * stays lean!
+ * FOR JUNIOR DEVELOPERS — HOW STORY MODE WORKS ON GAME BOY:
+ * ---------------------------------------------------------
+ * Reads the exact same 30-scene branching narrative (`src/common/generated_story.h`)
+ * used by the Commodore 64 port!
+ *   - Top half of screen (rows 0..8, 160x72 px): Displays the banked 2bpp
+ *     scene illustration via `draw_scene_bitmap()` in `main_gb.c`.
+ *   - Bottom half of screen (rows 9..17, 20x9 chars): Word-wraps narrative
+ *     text across as many pages as needed, normalizing UTF-8 em-dashes and
+ *     smart quotes (0xE2 0x80 xx) to plain ASCII font tiles on the fly.
+ *   - After reading a scene, presents up to 3 choices + "Read scene again",
+ *     updates progression flags in `g_state`, and hands control back to
+ *     real-time Action Mode at natural gameplay checkpoints!
  * ========================================================================== */
 #pragma bank 255
 
@@ -13,7 +21,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "game_state_gb.h"
-#include "../generated_story.h"
+#include "generated_story.h"
 
 /* --------------------------------------------------------------------------
  * Story Scene Lookup & Paged Display Helpers

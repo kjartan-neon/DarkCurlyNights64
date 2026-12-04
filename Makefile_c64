@@ -1,0 +1,57 @@
+# =============================================================================
+# Makefile_c64 — DarkCurlyNights64 Commodore 64 Story + Action Port
+# Toolchain: LLVM-MOS (mos-clang) + VICE c1541
+#
+# Directory structure:
+#   src/common/     — Platform-independent story & shared game constants
+#   src/c64/        — Commodore 64 hardware code (VIC-II, SID, CIA1)
+#   src/c64/assets/ — C64-specific bitmap headers (RLE intro & scene headers)
+#
+# Usage:
+#   make -f Makefile_c64         # build build/DarkCurlyNights64.prg
+#   make -f Makefile_c64 d64     # build PRG + pack build/DarkCurlyNights64.d64
+#   make -f Makefile_c64 clean   # remove C64 build artifacts
+# =============================================================================
+
+LLVM_MOS_BIN ?= $(HOME)/.local/lib/llvm-mos/bin
+CC  := $(LLVM_MOS_BIN)/mos-clang
+CXX := $(LLVM_MOS_BIN)/mos-clang++
+
+SRC_COMMON := src/common
+SRC_C64    := src/c64
+SRC_ASSETS := src/c64/assets
+
+# -Oz optimizes aggressively for 6502 code size so PRG + 30 scenes fit on one 1541 D64.
+# --defsym=__stack=0xBF80 pins the C soft stack below $C000 (VIC-II Bank 3 RAM).
+CFLAGS  := -Wall -Oz -fnonreentrant --config mos-c64.cfg -I. -I$(SRC_COMMON) -I$(SRC_C64) -I$(SRC_ASSETS)
+LDFLAGS := --config mos-c64.cfg -Oz -Wl,--defsym=__stack=0xBF80
+
+SRCS := \
+	$(SRC_C64)/main_c64.c \
+	$(SRC_C64)/c64_gfx.c \
+	$(SRC_C64)/c64_sfx.c \
+	$(SRC_C64)/c64_rooms.c \
+	$(SRC_C64)/c64_interact.c \
+	$(SRC_C64)/c64_action.c
+
+OBJS := $(patsubst $(SRC_C64)/%.c,build/c64_obj/%.o,$(SRCS))
+PRG  := build/DarkCurlyNights64.prg
+
+.PHONY: all d64 clean
+
+all: $(PRG)
+
+d64: $(PRG)
+	python3 tools/pack_c64_d64.py
+
+build/c64_obj/%.o: $(SRC_C64)/%.c $(SRC_C64)/c64_state.h $(SRC_COMMON)/game_constants.h $(SRC_COMMON)/generated_story.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(PRG): $(OBJS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJS)
+	@ls -lh $@
+	@$(LLVM_MOS_BIN)/llvm-size $@.elf
+
+clean:
+	rm -rf build/c64_obj $(PRG) $(PRG).elf

@@ -4,11 +4,20 @@
     "toolkit": "llvm",
     "machine": "c64",
     "sources": [
-        "src/main.c"
+        "src/c64/main_c64.c",
+        "src/c64/c64_gfx.c",
+        "src/c64/c64_sfx.c",
+        "src/c64/c64_rooms.c",
+        "src/c64/c64_interact.c",
+        "src/c64/c64_action.c"
     ],
     "build": "debug",
     "definitions": [],
-    "includes": [],
+    "includes": [
+        "src/common",
+        "src/c64",
+        "src/c64/assets"
+    ],
     "args": [],
     "compiler": ""
 }

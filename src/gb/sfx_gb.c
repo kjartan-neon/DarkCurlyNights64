@@ -1,10 +1,19 @@
 /* ==========================================================================
- * DarkCurlyNights64 — Game Boy Port
- * sfx_gb.c
+ * DarkCurlyNights64 — Game Boy Hardware APU Chiptune SFX Driver
+ * src/gb/sfx_gb.c
  *
- * Authentic DMG hardware chiptune sound effects (channels 1, 2, 4).
- * Mirrors the web version's audio cues (cursor, confirm, blip, step,
- * door, item fanfare, hurt, alarm, deny, dash).
+ * FOR JUNIOR DEVELOPERS — HOW THE GAME BOY SOUND CHIP (APU) WORKS:
+ * ----------------------------------------------------------------
+ * The Game Boy has 4 built-in sound channels controlled via `NRxx_REG`
+ * hardware registers (so unlike C64 SID, the hardware itself handles pitch
+ * sweeps and volume decay automatically with zero per-frame tick needed!):
+ *   - Master Control : `NR52` (power), `NR50` (L/R volume), `NR51` (panning)
+ *   - Channel 1 (`NR10..NR14`): Square wave WITH hardware pitch sweep
+ *     (used for UI cursor ticks, confirm/item chimes, hurt/alarm glides)
+ *   - Channel 2 (`NR21..NR24`): Second square wave (harmony & soft blips)
+ *   - Channel 4 (`NR41..NR44`): LFSR white noise (footsteps, door thuds, dash)
+ *
+ * Setting bit 7 (`0x80`) of `NRx4_REG` triggers the note immediately.
  * ========================================================================== */
 #pragma bank 255
 
